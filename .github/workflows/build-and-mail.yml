@@ -44,16 +44,20 @@ jobs:
             Reno7ZVoiceAuto-v${{ github.run_number }}.zip
 
       - name: Send APK via Email
-        if: ${{ secrets.MAIL_TO != '' && secrets.MAIL_USERNAME != '' && secrets.MAIL_PASSWORD != '' }}
+        env:
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+        if: env.MAIL_TO != '' && env.MAIL_USERNAME != '' && env.MAIL_PASSWORD != ''
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: gmail.com
           server_port: 465
           secure: true
-          username: ${{ secrets.MAIL_USERNAME }}
-          password: ${{ secrets.MAIL_PASSWORD }}
+          username: ${{ env.MAIL_USERNAME }}
+          password: ${{ env.MAIL_PASSWORD }}
           subject: "[Reno7ZVoiceAuto] Build APK thanh cong (#${{ github.run_number }})"
-          to: ${{ secrets.MAIL_TO }}
+          to: ${{ env.MAIL_TO }}
           from: "Reno7ZVoiceAuto CI"
           body: |
             Ban build Reno7ZVoiceAuto da hoan tat!
