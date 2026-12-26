@@ -1,0 +1,62 @@
+name: Build Reno7ZVoiceAuto APK & Send Email
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Package APK & ZIP
+        run: |
+          APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          cp "$APK" "Reno7ZVoiceAuto-v${{ github.run_number }}.apk"
+          zip -j "Reno7ZVoiceAuto-v${{ github.run_number }}.zip" "Reno7ZVoiceAuto-v${{ github.run_number }}.apk"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          files: |
+            Reno7ZVoiceAuto-v${{ github.run_number }}.apk
+            Reno7ZVoiceAuto-v${{ github.run_number }}.zip
+
+      - name: Send APK via Email
+        if: ${{ secrets.MAIL_TO != '' && secrets.MAIL_USERNAME != '' && secrets.MAIL_PASSWORD != '' }}
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          subject: "[Reno7ZVoiceAuto] Build APK thanh cong (#${{ github.run_number }})"
+          to: ${{ secrets.MAIL_TO }}
+          from: "Reno7ZVoiceAuto CI"
+          body: |
+            Ban build Reno7ZVoiceAuto da hoan tat!
+            File ZIP chua APK duoc dinh kem email nay (giai nen de cai tren OPPO Reno7 Z 5G).
+            Hoac tai truc tiep APK tai muc Releases cua repo PhamDuyVinh/Reno7ZVoiceAuto.
+          attachments: Reno7ZVoiceAuto-v${{ github.run_number }}.zip
